@@ -1,0 +1,27 @@
+{
+  "identifier": "com.jefferyhuang.bilinote.source",
+  "build": {
+    "devUrl": "http://127.0.0.1:3015",
+    "beforeDevCommand": "pnpm exec vite --mode desktop-dev"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "BiliNote · 源码开发版",
+        "width": 1500,
+        "height": 950,
+        "resizable": true,
+        "fullscreen": false,
+        "devtools": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": false,
+    "externalBin": [],
+    "resources": null,
+    "macOS": {
+      "files": null
+    }
+  }
+}

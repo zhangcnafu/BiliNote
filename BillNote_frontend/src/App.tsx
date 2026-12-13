@@ -18,7 +18,7 @@ const SettingPage = lazy(() => import('./pages/SettingPage/index.tsx'))
 function OnboardingGuard({ children }: { children: React.ReactNode }) {
   const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
   // 仅在 Tauri 桌面端拦截；纯 web 端不打扰用户
-  if (!isTauri) return <>{children}</>
+  if (!isTauri || import.meta.env.MODE === 'desktop-dev') return <>{children}</>
   if (localStorage.getItem('bilinote-onboarded') !== '1') return <Navigate to="/onboarding" replace />
   return <>{children}</>
 }

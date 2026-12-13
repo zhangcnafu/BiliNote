@@ -343,7 +343,22 @@ const NoteForm = () => {
                       <Input disabled={!!editing} placeholder="请输入本地视频路径" {...field} />
                     </>
                   ) : (
-                    <Input disabled={!!editing} placeholder="请输入视频网站链接" {...field} />
+                    <Input
+                      disabled={!!editing}
+                      placeholder="请输入视频网站链接"
+                      {...field}
+                      onPaste={event => {
+                        // 抖音的复制链接通常附带标题、口令和分享人信息，只提交链接。
+                        const text = event.clipboardData.getData('text/plain')
+                        const link = text.match(
+                          /(?:^|[\s，。👉：])((?:https?:\/\/)?(?:(?:www\.|v\.|m\.)?douyin\.com|(?:www\.)?iesdouyin\.com)\/[^\s，。！？、"'<>]+)/i,
+                        )?.[1]
+                        if (!link) return
+                        event.preventDefault()
+                        form.setValue('platform', 'douyin', { shouldDirty: true })
+                        field.onChange(withScheme(link.replace(/[)）】,.;!]+$/, '')))
+                      }}
+                    />
                   )}
                   <FormMessage style={{ display: 'none' }} />
                 </FormItem>

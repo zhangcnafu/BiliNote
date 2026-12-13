@@ -431,10 +431,16 @@ class NoteGenerator:
             grid_size = [2, 2]
 
         frame_interval = video_interval if video_interval and video_interval > 0 else 6
+        audio = None
         if need_video:
             try:
                 logger.info("开始下载视频")
-                video_path_str = downloader.download_video(video_url)
+                if isinstance(downloader, DouyinDownloader):
+                    # 同一段视频可同时提供原声和截图，避免重复启动浏览器和下载。
+                    audio = downloader.download(video_url, output_path, quality, need_video=True)
+                    video_path_str = audio.video_path
+                else:
+                    video_path_str = downloader.download_video(video_url)
                 self.video_path = Path(video_path_str)
                 logger.info(f"视频下载完成：{self.video_path}")
 
@@ -456,13 +462,14 @@ class NoteGenerator:
 
         # 下载音频
         try:
-            logger.info("开始下载音频")
-            audio = downloader.download(
-                video_url=video_url,
-                quality=quality,
-                output_dir=output_path,
-                need_video=need_video,
-            )
+            if audio is None:
+                logger.info("开始下载音频")
+                audio = downloader.download(
+                    video_url=video_url,
+                    quality=quality,
+                    output_dir=output_path,
+                    need_video=need_video,
+                )
             audio_cache_file.write_text(json.dumps(asdict(audio), ensure_ascii=False, indent=2), encoding="utf-8")
             logger.info(f"音频下载并缓存成功 ({audio_cache_file})")
             return audio

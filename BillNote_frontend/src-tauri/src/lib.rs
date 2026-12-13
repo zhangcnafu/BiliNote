@@ -16,6 +16,42 @@ use serde::Serialize;
 const BACKEND_STARTUP_TIMEOUT_SECS: u64 = 45;
 const BACKEND_DEFAULT_PORT: u16 = 8483;
 
+fn source_mode(app: &tauri::AppHandle) -> bool {
+    cfg!(debug_assertions) && app.config().identifier == "com.jefferyhuang.bilinote.source"
+}
+
+// Web and desktop share one Python process. Never stop a running web backend.
+fn ensure_source_backend() -> std::io::Result<()> {
+    use std::process::{Command, Stdio};
+    let addr = SocketAddr::from(([127, 0, 0, 1], 8484));
+    if probe_sys_check(&addr) {
+        println!("Using BiliNote source backend on 8484");
+        return Ok(());
+    }
+    if TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok() {
+        return Err(std::io::Error::new(std::io::ErrorKind::AddrInUse,
+            "8484 已占用，且后端健康检查未通过"));
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap();
+    let logs = root.join(".BiliNote-dev");
+    std::fs::create_dir_all(&logs)?;
+    let log = std::fs::OpenOptions::new().create(true).append(true)
+        .open(logs.join("desktop-backend.log"))?;
+    let python = if cfg!(windows) { ".venv/Scripts/python.exe" } else { ".venv/bin/python" };
+    let mut cmd = Command::new(root.join(python));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let child = cmd.current_dir(root).env("PYTHONUTF8", "1")
+        .args(["-B", "-u", "run_source.py", "--no-browser"])
+        .stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log).spawn()?;
+    println!("Started BiliNote source backend PID {}", child.id());
+    std::thread::spawn(move || { let mut child = child; let _ = child.wait(); });
+    Ok(())
+}
+
 // Sidecar 子进程句柄，用 Mutex 包裹方便 restart 时杀旧进程
 struct SidecarHandle(Mutex<Option<CommandChild>>);
 
@@ -51,6 +87,13 @@ pub fn run() {
 
             // 检查 ffmpeg 是否在 PATH 中可用
             check_ffmpeg_availability();
+
+            if source_mode(app.handle()) {
+                ensure_source_backend()?;
+                app.manage(SidecarHandle(Mutex::new(None)));
+                spawn_backend_ready_probe(app.handle().clone());
+                return Ok(());
+            }
 
             // 启动 Sidecar 并把 child handle 存到 state，方便后续 restart_backend_sidecar 使用
             let child = spawn_backend_sidecar(app.handle()).map_err(|e| {
@@ -344,6 +387,11 @@ fn restart_backend_sidecar(
     state: State<'_, SidecarHandle>,
     app: tauri::AppHandle,
 ) -> Result<(), String> {
+    if source_mode(&app) {
+        ensure_source_backend().map_err(|e| e.to_string())?;
+        spawn_backend_ready_probe(app);
+        return Ok(());
+    }
     // 0. 先告诉前端「我们要重启了」。前端可以借此忽略接下来 N 秒内的 backend-terminated
     //    事件——那是我们主动 kill 老 sidecar 的副作用，不是真异常。否则会出现：
     //    terminated 事件延迟到达 → 覆盖掉 'running' 状态 → 面板永远显示「已退出」。
@@ -380,10 +428,11 @@ fn restart_backend_sidecar(
 //
 // 真发一个 HTTP 请求拿 200 才算「这是我们的后端在响应」。
 fn spawn_backend_ready_probe(app: tauri::AppHandle) {
-    let port: u16 = env::var("BACKEND_PORT")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(BACKEND_DEFAULT_PORT);
+    let port: u16 = if source_mode(&app) {
+        8484
+    } else {
+        env::var("BACKEND_PORT").ok().and_then(|v| v.parse().ok()).unwrap_or(BACKEND_DEFAULT_PORT)
+    };
     let addr: SocketAddr = format!("127.0.0.1:{}", port).parse().expect("invalid backend addr");
     let timeout = Duration::from_secs(BACKEND_STARTUP_TIMEOUT_SECS);
 

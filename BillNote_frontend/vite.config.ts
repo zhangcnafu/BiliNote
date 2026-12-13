@@ -26,7 +26,8 @@ export default defineConfig(({ mode }) => {
   const envDir = process.env.DOCKER_BUILD ? __dirname : path.resolve(__dirname, '../')
   const env = loadEnv(mode, envDir)
 
-  const apiBaseUrl = env.VITE_API_BASE_URL || 'http://127.0.0.1:8483'
+  const desktopDev = mode === 'desktop-dev'
+  const apiBaseUrl = desktopDev ? 'http://127.0.0.1:8484' : env.VITE_API_BASE_URL || 'http://127.0.0.1:8483'
   const port = parseInt(env.VITE_FRONTEND_PORT || '3015', 10)
   const appVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || readAppVersion()
 
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
+      ...(desktopDev ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api') } : {}),
     },
     plugins: [react(), tailwindcss()],
     resolve: {
@@ -53,15 +55,19 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: '0.0.0.0',
-      port: port,
-      allowedHosts: true, // 允许任意域名访问
+      host: desktopDev ? '127.0.0.1' : '0.0.0.0',
+      port: desktopDev ? 3015 : port,
+      strictPort: desktopDev,
+      // Tauri watches Rust sources. Watching Cargo's live .exe files causes EBUSY on Windows.
+      watch: { ignored: ['**/src-tauri/**'] },
+      allowedHosts: desktopDev ? [] : true,
       proxy: {
         '/api': {
           target: apiBaseUrl,
           changeOrigin: true,
           rewrite: path => path.replace(/^\/api/, '/api'),
         },
+        '/uploads': { target: apiBaseUrl, changeOrigin: true },
         '/static': {
           target: apiBaseUrl,
           changeOrigin: true,

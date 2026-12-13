@@ -2,7 +2,7 @@ from pydantic import AnyUrl, validator, BaseModel, field_validator, model_valida
 import re
 from urllib.parse import urlparse
 
-from app.utils.url_parser import normalize_video_url
+from app.utils.url_parser import normalize_douyin_url, normalize_video_url
 
 SUPPORTED_PLATFORMS = {
     "bilibili": r"(https?://)?(www\.)?bilibili\.com/video/[a-zA-Z0-9]+",
@@ -38,6 +38,8 @@ class VideoRequest(BaseModel):
     def normalize_url(cls, data):
         if isinstance(data, dict) and data.get("platform") == "bilibili" and data.get("url"):
             data["url"] = normalize_video_url(str(data["url"]))
+        if isinstance(data, dict) and data.get("platform") == "douyin" and data.get("url"):
+            data["url"] = normalize_douyin_url(str(data["url"]))
         return data
 
     @field_validator("url")

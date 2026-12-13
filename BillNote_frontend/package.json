@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "desktop:dev": "tauri dev --config src-tauri/tauri.dev.json",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

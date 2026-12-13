@@ -17,7 +17,7 @@ from app.exceptions.note import NoteError
 from app.services.note import NoteGenerator, logger
 from app.services.task_serial_executor import task_serial_executor
 from app.utils.response import ResponseWrapper as R
-from app.utils.url_parser import extract_video_id, normalize_video_url
+from app.utils.url_parser import extract_video_id, normalize_douyin_url, normalize_video_url
 from app.validators.video_url_validator import is_supported_video_url
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import StreamingResponse
@@ -62,6 +62,8 @@ class VideoRequest(BaseModel):
         # 后续校验和 yt-dlp 下载拿到的都是干净链接
         if isinstance(data, dict) and data.get("platform") == "bilibili" and data.get("video_url"):
             data["video_url"] = normalize_video_url(str(data["video_url"]))
+        if isinstance(data, dict) and data.get("platform") == "douyin" and data.get("video_url"):
+            data["video_url"] = normalize_douyin_url(str(data["video_url"]))
         return data
 
     @field_validator("video_url")

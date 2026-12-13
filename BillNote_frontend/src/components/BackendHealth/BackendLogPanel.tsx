@@ -63,7 +63,7 @@ const BackendLogPanel = ({ status, exitCode, logs, health, onRestart, onCopyLogs
             disabled={restarting}
             onClick={handleRestart}
           >
-            {restarting ? '重启中…' : '重启后端'}
+            {import.meta.env.MODE === 'desktop-dev' ? '重新连接源码后端' : restarting ? '重启中…' : '重启后端'}
           </button>
           <button
             className="rounded bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-gray-200"
@@ -98,7 +98,9 @@ const BackendLogPanel = ({ status, exitCode, logs, health, onRestart, onCopyLogs
         </div>
 
         <footer className="border-t px-4 py-2 text-xs text-gray-500">
-          后端进程退出 / 无响应时，先点「重启后端」；仍不行复制日志去 issue 反馈。
+          {import.meta.env.MODE === 'desktop-dev'
+            ? '与网页版共用 8484 端口。重新连接会在服务未运行时启动后端。'
+            : '后端进程退出 / 无响应时，先点「重启后端」；仍不行复制日志去 issue 反馈。'}
         </footer>
       </aside>
     </>

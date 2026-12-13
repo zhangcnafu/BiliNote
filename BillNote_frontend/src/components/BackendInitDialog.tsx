@@ -86,7 +86,7 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
               <p>常见原因：</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1">
                 <li>安装路径含中文 / 空格（PyInstaller 在这种路径下经常起不来）</li>
-                <li>没装 ffmpeg / 端口 8483 被占用</li>
+                <li>没装 ffmpeg / 端口 {import.meta.env.MODE === 'desktop-dev' ? 8484 : 8483} 被占用</li>
                 <li>首次启动时 whisper 模型下载未完成</li>
               </ul>
             </div>
@@ -102,7 +102,7 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
                 ) : (
                   <RotateCcw className="w-4 h-4" />
                 )}
-                {isTauri ? (restarting ? '重启中…' : '重启后端') : '重试'}
+                {isTauri ? (import.meta.env.MODE === 'desktop-dev' ? '重新连接源码后端' : restarting ? '重启中…' : '重启后端') : '重试'}
               </Button>
               {isTauri && (
                 <Button size="sm" variant="outline" onClick={handleCopy} className="gap-1.5">

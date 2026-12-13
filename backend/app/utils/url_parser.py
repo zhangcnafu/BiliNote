@@ -1,6 +1,28 @@
 import re
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
 import requests
+
+
+DOUYIN_HOSTS = {"douyin.com", "www.douyin.com", "m.douyin.com", "iesdouyin.com", "www.iesdouyin.com"}
+
+
+def normalize_douyin_url(text: str) -> str:
+    match = re.search(
+        r"(?:^|[\s，。👉：])((?:https?://)?(?:(?:www\.|v\.|m\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s，。！？、<>\"']+)",
+        text.strip(), re.I,
+    )
+    if match:
+        url = match.group(1).rstrip(")）】,.;!")
+        if "://" not in url:
+            url = "https://" + url
+        parsed = urlsplit(url)
+        if parsed.hostname == "v.douyin.com" and re.fullmatch(r"/[A-Za-z0-9_-]+/?", parsed.path):
+            return "https://v.douyin.com" + parsed.path.rstrip("/") + "/"
+        video_id = extract_video_id(url, "douyin")
+        if video_id:
+            return f"https://www.douyin.com/video/{video_id}"
+    raise ValueError("请粘贴抖音公开视频链接或完整的抖音分享文案。")
 
 
 def extract_video_id(url: str, platform: str) -> Optional[str]:
@@ -28,9 +50,17 @@ def extract_video_id(url: str, platform: str) -> Optional[str]:
         return match.group(1) if match else None
 
     elif platform == "douyin":
-        # 匹配 douyin.com/video/1234567890123456789
-        match = re.search(r"/video/(\d+)", url)
-        return match.group(1) if match else None
+        parsed = urlsplit(url)
+        if parsed.hostname not in DOUYIN_HOSTS or parsed.scheme not in ("http", "https"):
+            return None
+        match = re.fullmatch(r"/(?:share/)?video/([0-9]{6,24})/?", parsed.path)
+        if match:
+            return match.group(1)
+        params = parse_qs(parsed.query)
+        for field in ("modal_id", "aweme_id"):
+            value = params.get(field, [""])[0]
+            if re.fullmatch(r"[0-9]{6,24}", value):
+                return value
 
     return None
 

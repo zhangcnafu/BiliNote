@@ -71,6 +71,7 @@ packaging==24.2
 pdfkit==1.0.0
 pefile==2023.2.7
 pillow==11.0.0
+playwright>=1.50,<2
 prometheus_client==0.21.1
 prompt_toolkit==3.0.50
 propcache==0.3.1
