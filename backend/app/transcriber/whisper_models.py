@@ -158,4 +158,10 @@ def get_registry() -> WhisperModelRegistry:
 
 
 def resolve_whisper_model(name: str) -> str:
-    return _registry.resolve(name)
+    target = _registry.resolve(name)
+    # 迁移前写入的 ../models/whisper/<模型名> 跟随源码版模型根目录。
+    if name in BUILTIN_WHISPER_MODELS and Path(target) == Path("../models/whisper") / name:
+        from app.utils.path_helper import get_model_dir, storage_configured
+        if storage_configured():
+            return str(Path(get_model_dir("whisper")) / name)
+    return target

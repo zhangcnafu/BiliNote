@@ -6,10 +6,9 @@ from typing import Optional
 from app.downloaders.base import Downloader
 from app.enmus.note_enums import DownloadQuality
 from app.models.audio_model import AudioDownloadResult
-import os
-import subprocess
 
 from app.utils.video_helper import save_cover_to_static
+from app.utils.path_helper import upload_path, storage_configured, get_data_dir
 
 
 class LocalDownloader(Downloader, ABC):
@@ -89,10 +88,8 @@ class LocalDownloader(Downloader, ABC):
         """
         处理本地文件路径，返回视频文件路径
         """
-        if video_url.startswith('/uploads'):
-            project_root = os.getcwd()
-            video_url = os.path.join(project_root, video_url.lstrip('/'))
-            video_url = os.path.normpath(video_url)
+        if video_url.startswith("/uploads/"):
+            video_url = str(upload_path(video_url[len("/uploads/"):]))
 
         if not os.path.exists(video_url):
             raise FileNotFoundError()
@@ -107,10 +104,8 @@ class LocalDownloader(Downloader, ABC):
         """
         处理本地文件路径，返回音频元信息
         """
-        if video_url.startswith('/uploads'):
-            project_root = os.getcwd()
-            video_url = os.path.join(project_root, video_url.lstrip('/'))
-            video_url = os.path.normpath(video_url)
+        if video_url.startswith("/uploads/"):
+            video_url = str(upload_path(video_url[len("/uploads/"):]))
 
         if not os.path.exists(video_url):
             raise FileNotFoundError(f"本地文件不存在: {video_url}")
@@ -118,9 +113,16 @@ class LocalDownloader(Downloader, ABC):
         file_name = os.path.basename(video_url)
         title, _ = os.path.splitext(file_name)
         print(title, file_name,video_url)
-        file_path=self.convert_to_mp3(video_url)
-        cover_path = self.extract_cover(video_url)
-        cover_url = save_cover_to_static(cover_path)
+        if storage_configured():
+            audio_dir = output_dir or get_data_dir()
+            os.makedirs(audio_dir, exist_ok=True)
+            file_path = self.convert_to_mp3(video_url, os.path.join(audio_dir, f"{title}_local.mp3"))
+            cover_path = self.extract_cover(video_url, get_data_dir("screenshots"))
+            cover_url = "/static/screenshots/" + os.path.basename(cover_path)
+        else:
+            file_path = self.convert_to_mp3(video_url)
+            cover_path = self.extract_cover(video_url)
+            cover_url = save_cover_to_static(cover_path)
 
         print('file——path',file_path)
         return AudioDownloadResult(

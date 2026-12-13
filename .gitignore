@@ -265,7 +265,6 @@ celerybeat.pid
 
 # Environments
 .env
-.venv
 env/
 venv/
 ENV/
@@ -327,3 +326,8 @@ cython_debug/
 # FFmpeg 构建文件（不应该提交到仓库）
 ffmpeg*/
 ffmpg*/
+
+# BiliNote 本地运行目录（runtime-paths.json）
+/.venv/
+/models/
+/storage/

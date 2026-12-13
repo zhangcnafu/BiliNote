@@ -23,6 +23,7 @@ class KuaiShouDownloader(Downloader, ABC):
             quality: str = "fast",
             need_video: Optional[bool] = False
     ) -> AudioDownloadResult:
+        video_dir = output_dir or get_data_dir("videos")
         if output_dir is None:
             output_dir = get_data_dir()
         if not output_dir:
@@ -35,10 +36,10 @@ class KuaiShouDownloader(Downloader, ABC):
         photo_info = video_raw_info['visionVideoDetail']['photo']
         video_id = photo_info['id']
         title = photo_info['caption'].strip().replace('\n', '').replace(' ', '_')[:50]
-        mp4_path = os.path.join(output_dir, f"{video_id}.mp4")
+        mp4_path = os.path.join(video_dir, f"{video_id}.mp4")
         mp3_path = os.path.join(output_dir, f"{video_id}.mp3")
 
-        if os.path.exists(mp3_path):
+        if os.path.exists(mp3_path) and (not need_video or os.path.exists(mp4_path)):
             print(f"[已存在] 跳过下载: {mp3_path}")
             return AudioDownloadResult(
                 file_path=mp3_path,
@@ -88,8 +89,7 @@ class KuaiShouDownloader(Downloader, ABC):
             video_url: str,
             output_dir: Union[str, None] = None,
     ) -> str:
-        print('self.download(video_url, output_dir).video_path',self.download(video_url, output_dir).video_path)
-        return self.download(video_url, output_dir).video_path
+        return self.download(video_url, output_dir, need_video=True).video_path
 
 
 if __name__ == '__main__':

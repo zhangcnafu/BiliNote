@@ -15,6 +15,7 @@ from app.exceptions.exception_handlers import register_exception_handlers
 # from app.db.provider_dao import init_provider_table
 from app.utils.logger import get_logger
 from app import create_app
+from app.utils.path_helper import runtime_path
 from app.services.transcriber_config_manager import TranscriberConfigManager
 from events import register_handler
 from ffmpeg_helper import ensure_ffmpeg_or_raise
@@ -28,7 +29,7 @@ out_dir = os.getenv('OUT_DIR', './static/screenshots')
 
 # 自动创建本地目录（static 和 static/screenshots）
 static_dir = "static"
-uploads_dir = "uploads"
+uploads_dir = runtime_path("uploads", "uploads")
 if not os.path.exists(static_dir):
     os.makedirs(static_dir)
 if not os.path.exists(uploads_dir):
@@ -101,6 +102,8 @@ app.add_middleware(
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 register_exception_handlers(app)
+# Public URL paths stay stable. Never expose the storage root or private notes.
+app.mount(f"{static_path.rstrip('/')}/screenshots", StaticFiles(directory=out_dir), name="screenshots")
 app.mount(static_path, StaticFiles(directory=static_dir), name="static")
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 

@@ -9,6 +9,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent
 dist = root / "BillNote_frontend" / "dist"
+if not (root / "runtime-paths.json").is_file():
+    sys.exit("Missing runtime-paths.json in the BiliNote source directory.")
 os.chdir(root / "backend")
 sys.path.insert(0, os.getcwd())
 os.environ["BACKEND_PORT"] = "8484"

@@ -157,7 +157,8 @@ class DouyinDownloader(Downloader):
                 raise ValueError("抖音视频音轨提取失败，请确认视频包含声音并检查 FFmpeg。") from None
             result.file_path = str(audio.replace(dest / f"{video_id}.mp3"))
             if need_video:
-                result.video_path = str(src.replace(dest / f"{video_id}.mp4"))
+                video_dir = Path(output_dir or get_data_dir("videos"))
+                result.video_path = str(src.replace(video_dir / f"{video_id}.mp4"))
         return result
 
     def download_video(self, video_url: str, output_dir: str = None) -> str:

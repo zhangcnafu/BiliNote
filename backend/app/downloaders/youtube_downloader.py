@@ -92,7 +92,7 @@ class YoutubeDownloader(Downloader, ABC):
         下载视频，返回视频文件路径
         """
         if output_dir is None:
-            output_dir = get_data_dir()
+            output_dir = get_data_dir("videos")
         video_id = extract_video_id(video_url, "youtube")
         video_path = os.path.join(output_dir, f"{video_id}.mp4")
         if os.path.exists(video_path):

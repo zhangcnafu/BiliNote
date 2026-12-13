@@ -1,10 +1,10 @@
 import logging
 import sys
-from pathlib import Path
+from app.utils.path_helper import runtime_path
 
 # 日志目录
-LOG_DIR = Path("logs")
-LOG_DIR.mkdir(exist_ok=True)
+LOG_DIR = runtime_path("logs", "logs")
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # 日志格式
 formatter = logging.Formatter(

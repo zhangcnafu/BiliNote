@@ -3,6 +3,7 @@ import re
 from urllib.parse import quote
 from markdown_pdf import MarkdownPdf, Section
 from dotenv import load_dotenv
+from app.utils.path_helper import runtime_path
 
 load_dotenv()
 
@@ -12,9 +13,9 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 # 从 .env 获取 DATA_DIR，相对于 BASE_DIR 解析
 DATA_DIR_NAME = os.getenv("DATA_DIR", "data")
 DATA_DIR = os.path.join(BASE_DIR, DATA_DIR_NAME)
-SAVE_PATH = os.path.join(DATA_DIR, "note_output")
+SAVE_PATH = str(runtime_path("notes/exports", os.path.join(DATA_DIR, "note_output")))
 IMAGE_BASE_URL = os.getenv("IMAGE_BASE_URL")
-STATIC_BASE = os.path.join(BASE_DIR, IMAGE_BASE_URL)
+STATIC_BASE = os.path.abspath(os.getenv("OUT_DIR", os.path.join(BASE_DIR, "static", "screenshots")))
 
 
 class ExportUtils:
@@ -83,7 +84,10 @@ class ExportUtils:
             if img_path.startswith("/static/"):
                 # 构建绝对路径
                 relative_path = img_path.lstrip("/")  # 移除开头的 /
-                abs_path = os.path.join(BASE_DIR, relative_path)
+                if img_path.startswith("/static/screenshots/"):
+                    abs_path = os.path.join(STATIC_BASE, os.path.basename(img_path))
+                else:
+                    abs_path = os.path.join(BASE_DIR, relative_path)
                 abs_path = self._get_normalized_path(abs_path)
 
                 # 检查文件是否存在并转换为 base64

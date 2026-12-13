@@ -17,6 +17,7 @@ from app.exceptions.note import NoteError
 from app.services.note import NoteGenerator, logger
 from app.services.task_serial_executor import task_serial_executor
 from app.utils.response import ResponseWrapper as R
+from app.utils.path_helper import upload_path
 from app.utils.url_parser import extract_video_id, normalize_douyin_url, normalize_video_url
 from app.validators.video_url_validator import is_supported_video_url
 from fastapi import APIRouter, Request, HTTPException
@@ -80,7 +81,6 @@ class VideoRequest(BaseModel):
 
 
 NOTE_OUTPUT_DIR = os.getenv("NOTE_OUTPUT_DIR", "note_results")
-UPLOAD_DIR = "uploads"
 
 
 def save_note_to_file(task_id: str, note):
@@ -178,8 +178,11 @@ def delete_task(data: RecordRequest):
 
 @router.post("/upload")
 async def upload(file: UploadFile = File(...)):
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-    file_location = os.path.join(UPLOAD_DIR, file.filename)
+    try:
+        file_location = upload_path(file.filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    file_location.parent.mkdir(parents=True, exist_ok=True)
 
     with open(file_location, "wb+") as f:
         f.write(await file.read())

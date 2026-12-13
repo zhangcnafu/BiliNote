@@ -1,4 +1,10 @@
 from fastapi import FastAPI
+from dotenv import load_dotenv
+
+from .utils.path_helper import configure_storage
+
+load_dotenv()
+configure_storage()
 
 from .routers import note, provider, model, config, chat
 

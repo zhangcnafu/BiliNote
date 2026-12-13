@@ -1,0 +1,16 @@
+{
+  "venv": ".venv",
+  "models": "models",
+  "storage": "storage",
+  "directories": {
+    "videos": "videos",
+    "audios": "audios",
+    "screenshots": "screenshots",
+    "uploads": "uploads",
+    "notes": "notes",
+    "logs": "logs",
+    "cache": "cache",
+    "vector_db": "vector_db",
+    "backups": "backups"
+  }
+}

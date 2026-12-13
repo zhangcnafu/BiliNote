@@ -33,3 +33,10 @@ build/
 .env.local
 .env.*.local
 !.env.example
+
+# Local BiliNote runtime
+models/
+storage/
+.venv/
+.BiliNote-dev/
+backend/config/

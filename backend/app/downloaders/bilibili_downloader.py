@@ -109,7 +109,7 @@ class BilibiliDownloader(Downloader, ABC):
         """
 
         if output_dir is None:
-            output_dir = get_data_dir()
+            output_dir = get_data_dir("videos")
         os.makedirs(output_dir, exist_ok=True)
         print("video_url",video_url)
         video_id=extract_video_id(video_url, "bilibili")
@@ -174,7 +174,7 @@ class BilibiliDownloader(Downloader, ABC):
 
         # 2) Fallback：原 yt-dlp 路径（更脆弱，遇到签名/Cookie 问题失败概率较高）
         if output_dir is None:
-            output_dir = get_data_dir()
+            output_dir = get_data_dir("notes/subtitles")
         if not output_dir:
             output_dir = self.cache_data
         os.makedirs(output_dir, exist_ok=True)

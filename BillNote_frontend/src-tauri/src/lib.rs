@@ -33,12 +33,27 @@ fn ensure_source_backend() -> std::io::Result<()> {
             "8484 已占用，且后端健康检查未通过"));
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap();
-    let logs = root.join(".BiliNote-dev");
+    #[derive(serde::Deserialize)]
+    struct Directories { logs: std::path::PathBuf }
+    #[derive(serde::Deserialize)]
+    struct RuntimePaths {
+        venv: std::path::PathBuf,
+        storage: std::path::PathBuf,
+        directories: Directories,
+    }
+    let raw = std::fs::read_to_string(root.join("runtime-paths.json"))?;
+    let paths: RuntimePaths = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))?;
+    let log_dir = paths.directories.logs;
+    if log_dir.as_os_str().is_empty() || !log_dir.components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "无效的日志子目录"));
+    }
+    let logs = root.join(paths.storage).join(log_dir);
     std::fs::create_dir_all(&logs)?;
     let log = std::fs::OpenOptions::new().create(true).append(true)
         .open(logs.join("desktop-backend.log"))?;
-    let python = if cfg!(windows) { ".venv/Scripts/python.exe" } else { ".venv/bin/python" };
-    let mut cmd = Command::new(root.join(python));
+    let python = if cfg!(windows) { "Scripts/python.exe" } else { "bin/python" };
+    let mut cmd = Command::new(root.join(paths.venv).join(python));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
